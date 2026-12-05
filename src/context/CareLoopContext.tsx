@@ -46,6 +46,132 @@ import type {
 const DEFAULT_CLINIC_FEE_BDT = 600;
 const DEFAULT_MONTHLY_PLAN_BDT = 2500;
 const TOAST_AUTO_DISMISS_MS = 4000;
+const SMS_METRICS_STORAGE_KEY = "careloop_sms_metrics_v1";
+
+export interface BulkSmsTarget {
+  patientId: string;
+  tone: SmsTone;
+}
+
+interface FacilitySmsMetrics {
+  credits: Record<FacilityMode, number>;
+  staffCallsSaved: Record<FacilityMode, number>;
+}
+
+function createInitialSmsMetrics(): FacilitySmsMetrics {
+  return {
+    credits: {
+      clinic: 142,
+      diagnostic: 142,
+    },
+    staffCallsSaved: {
+      clinic: 40,
+      diagnostic: 26,
+    },
+  };
+}
+
+// External SMS credits & calls-saved store backed by localStorage (SSR & React 19 safe)
+
+const smsMetricsListeners = new Set<() => void>();
+let cachedServerSmsMetrics: FacilitySmsMetrics | null = null;
+let cachedClientSmsMetrics: FacilitySmsMetrics | null = null;
+
+function isValidSmsMetrics(value: unknown): value is FacilitySmsMetrics {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<FacilitySmsMetrics>;
+  return (
+    typeof candidate.credits?.clinic === "number" &&
+    typeof candidate.credits?.diagnostic === "number" &&
+    typeof candidate.staffCallsSaved?.clinic === "number" &&
+    typeof candidate.staffCallsSaved?.diagnostic === "number"
+  );
+}
+
+function getServerSmsMetricsSnapshot(): FacilitySmsMetrics {
+  if (!cachedServerSmsMetrics) {
+    cachedServerSmsMetrics = createInitialSmsMetrics();
+  }
+  return cachedServerSmsMetrics;
+}
+
+function getClientSmsMetricsSnapshot(): FacilitySmsMetrics {
+  if (!cachedClientSmsMetrics) {
+    if (typeof window !== "undefined") {
+      try {
+        const raw = window.localStorage.getItem(SMS_METRICS_STORAGE_KEY);
+        if (raw) {
+          const parsed: unknown = JSON.parse(raw);
+          if (isValidSmsMetrics(parsed)) {
+            cachedClientSmsMetrics = parsed;
+            return cachedClientSmsMetrics;
+          }
+        }
+      } catch {
+        // Fallback to defaults if storage is unavailable or corrupted
+      }
+    }
+    cachedClientSmsMetrics = createInitialSmsMetrics();
+  }
+  return cachedClientSmsMetrics;
+}
+
+function emitSmsMetricsChange(): void {
+  smsMetricsListeners.forEach((listener) => listener());
+}
+
+function subscribeToSmsMetrics(listener: () => void): () => void {
+  smsMetricsListeners.add(listener);
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === SMS_METRICS_STORAGE_KEY) {
+      cachedClientSmsMetrics = null;
+      listener();
+    }
+  };
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", handleStorage);
+  }
+
+  return () => {
+    smsMetricsListeners.delete(listener);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", handleStorage);
+    }
+  };
+}
+
+function updateSmsMetrics(
+  updater: (prev: FacilitySmsMetrics) => FacilitySmsMetrics
+): FacilitySmsMetrics {
+  const prev = getClientSmsMetricsSnapshot();
+  const next = updater(prev);
+  cachedClientSmsMetrics = next;
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(SMS_METRICS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors in demo mode
+    }
+  }
+  emitSmsMetricsChange();
+  return next;
+}
+
+function resetSmsMetrics(): FacilitySmsMetrics {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(SMS_METRICS_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  const fresh = createInitialSmsMetrics();
+  cachedClientSmsMetrics = fresh;
+  emitSmsMetricsChange();
+  return fresh;
+}
 
 // External patient store backed by LocalStorageRepository (SSR & React 19 safe)
 
@@ -235,6 +361,8 @@ export interface CareLoopContextValue {
   isArchModalOpen: boolean;
   avgFeeBdt: number;
   monthlyPlanBdt: number;
+  smsCredits: number;
+  staffCallsSaved: number;
   hasImportedNotebook: boolean;
   toastMessage: string | null;
   monthlyTrendData: MonthlyReturnDatum[];
@@ -252,6 +380,8 @@ export interface CareLoopContextValue {
   addPatient: (input: NewPatientInput) => PatientRecord;
   importNotebookBatch: () => PatientRecord[];
   sendSmsReminder: (patientId: string) => void;
+  sendBulkSms: (targets: BulkSmsTarget[]) => boolean;
+  buySmsPack: (credits: number, priceBdt: number, packName: string) => void;
   updateSmsTone: (patientId: string, tone: SmsTone) => void;
   logCallOutcome: (
     patientId: string,
@@ -281,8 +411,16 @@ export function CareLoopProvider({ children }: { children: ReactNode }) {
     getServerSessionSnapshot
   );
 
+  const smsMetrics = useSyncExternalStore(
+    subscribeToSmsMetrics,
+    getClientSmsMetricsSnapshot,
+    getServerSmsMetricsSnapshot
+  );
+
   const isAuthenticated = currentUser !== null;
   const facilityMode: FacilityMode = currentUser?.facilityMode ?? "clinic";
+  const smsCredits = smsMetrics.credits[facilityMode];
+  const staffCallsSaved = smsMetrics.staffCallsSaved[facilityMode];
 
   const [activeView, setActiveView] = useState<WorkspaceView>("staff");
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(
@@ -537,6 +675,15 @@ export function CareLoopProvider({ children }: { children: ReactNode }) {
 
   const sendSmsReminder = useCallback(
     (patientId: string) => {
+      const currentBalance =
+        getClientSmsMetricsSnapshot().credits[facilityMode];
+      if (currentBalance < 1) {
+        showToast(
+          "No SMS credits remaining — buy a Bangla SMS pack from Manager Dashboard"
+        );
+        return;
+      }
+
       let targetName = "";
 
       updateStoreSnapshot((prev) => ({
@@ -568,10 +715,113 @@ export function CareLoopProvider({ children }: { children: ReactNode }) {
       }));
 
       if (targetName) {
-        showToast(`Bangla SMS reminder sent to ${targetName}`);
+        const updatedMetrics = updateSmsMetrics((prev) => ({
+          credits: {
+            ...prev.credits,
+            [facilityMode]: Math.max(0, prev.credits[facilityMode] - 1),
+          },
+          staffCallsSaved: {
+            ...prev.staffCallsSaved,
+            [facilityMode]: prev.staffCallsSaved[facilityMode] + 1,
+          },
+        }));
+        showToast(
+          `Bangla SMS reminder sent to ${targetName} (${updatedMetrics.credits[facilityMode].toLocaleString()} credits left)`
+        );
       }
     },
-    [showToast]
+    [facilityMode, showToast]
+  );
+
+  const sendBulkSms = useCallback(
+    (targets: BulkSmsTarget[]): boolean => {
+      if (targets.length === 0) return false;
+
+      const currentBalance =
+        getClientSmsMetricsSnapshot().credits[facilityMode];
+      if (currentBalance < targets.length) {
+        showToast(
+          `Not enough SMS credits (${currentBalance.toLocaleString()} left, ${targets.length} required)`
+        );
+        return false;
+      }
+
+      const targetToneMap = new Map<string, SmsTone>();
+      for (const target of targets) {
+        targetToneMap.set(target.patientId, target.tone);
+      }
+
+      const timestamp = formatCurrentTimeLabel();
+      let sentCount = 0;
+
+      updateStoreSnapshot((prev) => ({
+        ...prev,
+        patients: prev.patients.map((patient) => {
+          const assignedTone = targetToneMap.get(patient.id);
+          if (!assignedTone) return patient;
+          sentCount += 1;
+          return hydratePatientRisk({
+            id: patient.id,
+            name: patient.name,
+            phone: patient.phone,
+            facilityMode: patient.facilityMode,
+            careTrack: patient.careTrack,
+            doctorOrTest: patient.doctorOrTest,
+            nextFollowUpDate: patient.nextFollowUpDate,
+            daysOverdue: patient.daysOverdue,
+            attendanceHistory: patient.attendanceHistory,
+            smsSent: true,
+            smsReplied: patient.smsReplied,
+            smsTone: assignedTone,
+            lastSmsTimestamp: timestamp,
+            callOutcome: patient.callOutcome,
+            callAttempts: patient.callAttempts,
+            recoveredVia: patient.recoveredVia,
+            staffNote: patient.staffNote,
+          });
+        }),
+        updatedAt: new Date().toISOString(),
+      }));
+
+      if (sentCount === 0) return false;
+
+      const updatedMetrics = updateSmsMetrics((prev) => ({
+        credits: {
+          ...prev.credits,
+          [facilityMode]: Math.max(0, prev.credits[facilityMode] - sentCount),
+        },
+        staffCallsSaved: {
+          ...prev.staffCallsSaved,
+          [facilityMode]: prev.staffCallsSaved[facilityMode] + sentCount,
+        },
+      }));
+
+      showToast(
+        `Sent ${sentCount} Bangla SMS ${sentCount === 1 ? "reminder" : "reminders"} (${updatedMetrics.credits[facilityMode].toLocaleString()} credits left)`
+      );
+      return true;
+    },
+    [facilityMode, showToast]
+  );
+
+  const buySmsPack = useCallback(
+    (credits: number, priceBdt: number, packName: string) => {
+      const normalizedCredits = Math.max(0, Math.round(credits));
+      if (normalizedCredits === 0) return;
+
+      const updatedMetrics = updateSmsMetrics((prev) => ({
+        ...prev,
+        credits: {
+          ...prev.credits,
+          [facilityMode]: prev.credits[facilityMode] + normalizedCredits,
+        },
+      }));
+
+      showToast(
+        `Added ${normalizedCredits.toLocaleString()} SMS credits (${packName} · BDT ${priceBdt.toLocaleString()}) — Balance: ${updatedMetrics.credits[facilityMode].toLocaleString()}`
+      );
+    },
+    [facilityMode, showToast]
   );
 
   const updateSmsTone = useCallback((patientId: string, tone: SmsTone) => {
@@ -692,6 +942,7 @@ export function CareLoopProvider({ children }: { children: ReactNode }) {
 
   const resetDemo = useCallback(() => {
     const fresh = resetStoreSnapshot();
+    resetSmsMetrics();
     setActiveView("staff");
     setIsAddDrawerOpen(false);
     setIsArchModalOpen(false);
@@ -723,6 +974,8 @@ export function CareLoopProvider({ children }: { children: ReactNode }) {
       isArchModalOpen,
       avgFeeBdt,
       monthlyPlanBdt,
+      smsCredits,
+      staffCallsSaved,
       hasImportedNotebook: snapshot.hasImportedNotebook,
       toastMessage,
       monthlyTrendData,
@@ -738,6 +991,8 @@ export function CareLoopProvider({ children }: { children: ReactNode }) {
       addPatient,
       importNotebookBatch,
       sendSmsReminder,
+      sendBulkSms,
+      buySmsPack,
       updateSmsTone,
       logCallOutcome,
       reschedulePatient,
@@ -760,6 +1015,8 @@ export function CareLoopProvider({ children }: { children: ReactNode }) {
       isArchModalOpen,
       avgFeeBdt,
       monthlyPlanBdt,
+      smsCredits,
+      staffCallsSaved,
       toastMessage,
       monthlyTrendData,
       setFacilityMode,
@@ -770,6 +1027,8 @@ export function CareLoopProvider({ children }: { children: ReactNode }) {
       addPatient,
       importNotebookBatch,
       sendSmsReminder,
+      sendBulkSms,
+      buySmsPack,
       updateSmsTone,
       logCallOutcome,
       reschedulePatient,
