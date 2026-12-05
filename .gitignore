@@ -34,7 +34,6 @@ yarn-error.log*
 .env*
 !.env.example
 
-handoff/
 AGY_INSTRUCTIONS.md
 
 # vercel

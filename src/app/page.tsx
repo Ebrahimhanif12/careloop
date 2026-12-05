@@ -12,25 +12,22 @@ import { CareLoopProvider, useCareLoop } from "@/context/CareLoopContext";
 function CareLoopAppShell() {
   const { isAuthenticated, activeView } = useCareLoop();
 
-  if (!isAuthenticated) {
-    return (
-      <>
-        <LoginScreen />
-        <ToastBanner />
-      </>
-    );
-  }
-
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#09090B]">
-      <TopNavbar />
-      <div className="flex-1">
-        {activeView === "staff" ? <StaffWorkspace /> : <ManagerDashboard />}
-      </div>
-      <AddPatientDrawer />
+    <>
+      {!isAuthenticated ? (
+        <LoginScreen />
+      ) : (
+        <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#09090B]">
+          <TopNavbar />
+          <div className="flex-1">
+            {activeView === "staff" ? <StaffWorkspace /> : <ManagerDashboard />}
+          </div>
+          <AddPatientDrawer />
+        </div>
+      )}
       <ArchitectureSafetyModal />
       <ToastBanner />
-    </div>
+    </>
   );
 }
 

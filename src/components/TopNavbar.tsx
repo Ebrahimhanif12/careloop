@@ -8,7 +8,7 @@ import {
   LogOut,
   Plus,
   RotateCcw,
-  Shield,
+  ShieldCheck,
 } from "lucide-react";
 import { useCareLoop } from "@/context/CareLoopContext";
 
@@ -36,7 +36,7 @@ export function TopNavbar() {
 
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-[#E4E4E7]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 md:py-0 md:h-14 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 md:py-0 md:h-14 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-3">
         {/* Left: Brand + Active Facility */}
         <div className="flex items-center gap-2.5 min-w-0 shrink">
           <div className="flex items-center gap-2 shrink-0">
@@ -99,15 +99,15 @@ export function TopNavbar() {
 
           <p
             title="Workspace toggle is for demo prototype only. Production will enforce role-based login for Staff and Managers."
-            className="flex md:hidden lg:flex items-center gap-1 text-[10px] leading-tight text-[#71717A] lg:max-w-[185px] xl:max-w-[215px]"
+            className="flex md:hidden xl:flex items-center gap-1 text-[10px] leading-tight text-[#71717A] xl:max-w-[205px]"
           >
             <Info
               className="h-3 w-3 shrink-0 text-[#0F766E]"
               aria-hidden="true"
             />
             <span>
-              Toggle just for demo. Role based login for Staff &amp; Manager will be implemented.
-              
+              Toggle just for demo. Role based login for Staff &amp; Manager
+              will be implemented.
             </span>
           </p>
         </div>
@@ -126,11 +126,15 @@ export function TopNavbar() {
           <button
             type="button"
             onClick={() => setIsArchModalOpen(true)}
-            title="Architecture & Clinical Safety"
-            aria-label="Architecture & Clinical Safety"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E4E4E7] bg-white text-[#52525B] hover:text-[#09090B] hover:bg-[#FAFAFA] transition-colors cursor-pointer"
+            title="Safety & Roadmap — Architecture & Clinical Safety"
+            aria-label="Safety & Roadmap"
+            className="inline-flex h-8 w-8 lg:w-auto lg:px-2.5 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-[#E4E4E7] bg-white text-xs font-medium text-[#52525B] hover:text-[#09090B] hover:bg-[#FAFAFA] transition-colors cursor-pointer"
           >
-            <Shield className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+            <ShieldCheck
+              className="h-3.5 w-3.5 shrink-0 text-[#0F766E]"
+              aria-hidden="true"
+            />
+            <span className="hidden lg:inline">Safety &amp; Roadmap</span>
           </button>
 
           <button

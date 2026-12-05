@@ -152,19 +152,20 @@ export function ArchitectureSafetyModal() {
               </h3>
             </div>
             <p className="text-xs leading-relaxed text-[#52525B]">
-              In the next phase, we plan to connect a hosted PostgreSQL database
-              with Prisma, add real authentication and facility access controls,
-              refine risk scoring with real clinic data, and integrate automated
-              Bangla SMS delivery.
-            </p>
+  In the next phase, we plan to connect a hosted PostgreSQL database with
+  Prisma, add real authentication and role-based facility access controls,
+  upgrade dropout risk scoring with a live AI/ML model trained on real
+  attendance patterns, enable automated Bangla SMS delivery with self-serve SMS
+  credit purchases (bKash, Nagad, and SSLCommerz), and add partner pharmacy
+  integration for scheduled refill reminders.
+</p>
+              
           </section>
         </div>
 
         {/* Modal Footer */}
         <div className="flex shrink-0 flex-col justify-between gap-2.5 border-t border-[#E4E4E7] bg-[#FAFAFA] px-5 py-3.5 sm:flex-row sm:items-center">
-          <p className="text-xs font-medium text-[#52525B]">
-            Scheduling and reminder support for clinics and diagnostic centers.
-          </p>
+          
           <button
             type="button"
             onClick={handleClose}

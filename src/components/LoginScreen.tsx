@@ -15,11 +15,17 @@ import { useCareLoop } from "@/context/CareLoopContext";
 import { DEMO_ACCOUNTS } from "@/lib/demoAuth";
 
 export function LoginScreen() {
-  const { login } = useCareLoop();
+  const { login, setIsArchModalOpen } = useCareLoop();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handleFillDemo = (demoEmail: string, demoPassword: string) => {
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setError(null);
+  };
 
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -86,7 +92,7 @@ export function LoginScreen() {
             </span>
           </div>
           <p className="text-sm text-[#52525B] max-w-md mx-auto">
-            Managemed runs the clinic. CareLoop brings the patients back.
+            Clinic software runs the desk. CareLoop brings the patients back.
           </p>
         </div>
 
@@ -99,10 +105,10 @@ export function LoginScreen() {
                 <h1 className="text-base font-semibold text-[#09090B]">
                   Sign in to Facility Workspace
                 </h1>
-                <p className="mt-1 text-xs text-[#52525B]">
+                {/* <p className="mt-1 text-xs text-[#52525B]">
                   Multi-tenant chronic-care follow-up portal for clinics and
                   diagnostic centers.
-                </p>
+                </p> */}
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -111,7 +117,7 @@ export function LoginScreen() {
                     htmlFor="careloop-email"
                     className="block text-xs font-medium text-[#09090B] mb-1.5"
                   >
-                    Staff Email
+                   Email
                   </label>
                   <div className="relative">
                     <Mail
@@ -205,12 +211,23 @@ export function LoginScreen() {
                       className="rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2.5 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#09090B]">
+                        <span className="font-semibold text-[#09090B] truncate">
                           {account.facilityName}
                         </span>
-                        <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#52525B]">
-                          {isDiagnostic ? "Diagnostic" : "Clinic"}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#52525B]">
+                            {isDiagnostic ? "Diagnostic" : "Clinic"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleFillDemo(account.email, account.password)
+                            }
+                            className="text-[11px] font-medium text-[#0F766E] bg-[#F0FDFA] border border-[#0F766E]/30 hover:bg-[#CCFBF1] rounded px-2 py-0.5 transition-colors cursor-pointer"
+                          >
+                            Use Demo
+                          </button>
+                        </div>
                       </div>
 
                       <div className="mt-2 space-y-1.5 text-[11px] text-[#52525B] tabular-nums">
@@ -295,15 +312,22 @@ export function LoginScreen() {
                 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#52525B]"
                 aria-hidden="true"
               />
-              <p className="text-[11px] leading-relaxed text-[#52525B]">
-                {/* <span className="font-medium text-[#09090B]">
-                  Prototype Disclaimer:
-                </span>{" "} */}
-                This frontend prototype currently runs purely in browser{" "}
-                <code className="font-mono text-[#09090B]">localStorage</code>{" "}
-                with no live database, external auth integration, or live AI/ML
-                model/API yet.
-              </p>
+              <div className="space-y-2">
+                <p className="text-[11px] leading-relaxed text-[#52525B]">
+                  This frontend prototype currently runs purely in browser{" "}
+                  <code className="font-mono text-[#09090B]">localStorage</code>{" "}
+                  with no live database, external auth integration, or live AI/ML
+                  model/API yet.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsArchModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F766E] hover:text-[#115E59] hover:underline transition-colors cursor-pointer"
+                >
+                  <span>View Architecture &amp; Next Phase</span>
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
