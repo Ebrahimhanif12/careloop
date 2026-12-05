@@ -226,11 +226,10 @@ export function LoginScreen() {
                             onClick={() => handleCopy(emailKey, account.email)}
                             aria-label={`Copy ${account.facilityName} email`}
                             title="Copy email"
-                            className={`shrink-0 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
-                              isEmailCopied
+                            className={`shrink-0 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer ${isEmailCopied
                                 ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]"
                                 : "border-[#E4E4E7] bg-white text-[#52525B] hover:text-[#09090B] hover:border-[#D4D4D8]"
-                            }`}
+                              }`}
                           >
                             {isEmailCopied ? (
                               <>
@@ -243,7 +242,7 @@ export function LoginScreen() {
                             ) : (
                               <>
                                 <Copy className="h-3 w-3" aria-hidden="true" />
-                                
+
                               </>
                             )}
                           </button>
@@ -263,11 +262,10 @@ export function LoginScreen() {
                             }
                             aria-label={`Copy ${account.facilityName} password`}
                             title="Copy password"
-                            className={`shrink-0 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
-                              isPasswordCopied
+                            className={`shrink-0 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer ${isPasswordCopied
                                 ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]"
                                 : "border-[#E4E4E7] bg-white text-[#52525B] hover:text-[#09090B] hover:border-[#D4D4D8]"
-                            }`}
+                              }`}
                           >
                             {isPasswordCopied ? (
                               <>
@@ -280,7 +278,7 @@ export function LoginScreen() {
                             ) : (
                               <>
                                 <Copy className="h-3 w-3" aria-hidden="true" />
-                                
+
                               </>
                             )}
                           </button>
@@ -301,11 +299,10 @@ export function LoginScreen() {
                 {/* <span className="font-medium text-[#09090B]">
                   Prototype Disclaimer:
                 </span>{" "} */}
-                This Project currently runs purely in browser{" "}
+                This frontend prototype currently runs purely in browser{" "}
                 <code className="font-mono text-[#09090B]">localStorage</code>{" "}
-                with no live database, no external auth integration, and no
-                trained AI/ML model /API yet (risk scores use deterministic
-                rule-based logic and SMS delivery is simulated).
+                with no live database, external auth integration, or live AI/ML
+                model/API yet.
               </p>
             </div>
           </div>
@@ -318,7 +315,7 @@ export function LoginScreen() {
             aria-hidden="true"
           />
           <span>
-            Scheduling &amp; follow-up assistant only — CareLoop never
+            Scheduling &amp; follow-up assistant only. CareLoop never
             diagnoses, prescribes, or advises on medicine.
           </span>
         </div>

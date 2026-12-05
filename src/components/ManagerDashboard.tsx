@@ -1,13 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
   Banknote,
+  MessageSquare,
   PhoneOff,
   Users,
 } from "lucide-react";
+import { BuySmsModal } from "@/components/BuySmsModal";
 import { RecoveredVisitsTable } from "@/components/RecoveredVisitsTable";
 import { RetentionCharts } from "@/components/RetentionCharts";
 import { RoiCalculator } from "@/components/RoiCalculator";
@@ -24,27 +26,28 @@ export function ManagerDashboard() {
     facilityMode,
     avgFeeBdt,
     monthlyPlanBdt,
+    smsCredits,
+    staffCallsSaved,
     setActiveView,
   } = useCareLoop();
 
+  const [isBuySmsOpen, setIsBuySmsOpen] = useState(false);
+
   const isDiagnostic = facilityMode === "diagnostic";
+  const isLowCredits = smsCredits < 20;
   const facilityName =
     currentUser?.facilityName ??
     (isDiagnostic ? "Metro Diagnostic Center" : "Uttara Care Clinic");
 
   const metrics = useMemo(() => {
     const baselineReturned = isDiagnostic ? 12 : 18;
-    const baselineSmsSaved = isDiagnostic ? 24 : 36;
 
     let liveConfirmedCount = 0;
     let atRiskCount = 0;
     let overdueActiveCount = 0;
-    let smsSentCount = 0;
     let lowRiskPendingCount = 0;
 
     for (const patient of filteredFacilityPatients) {
-      if (patient.smsSent) smsSentCount += 1;
-
       if (patient.callOutcome === "confirmed") {
         liveConfirmedCount += 1;
       } else {
@@ -59,7 +62,7 @@ export function ManagerDashboard() {
     }
 
     const totalReturnedThisMonth = baselineReturned + liveConfirmedCount;
-    const callsSaved = baselineSmsSaved + smsSentCount + lowRiskPendingCount;
+    const callsSaved = staffCallsSaved + lowRiskPendingCount;
     const hoursSaved = ((callsSaved * 5) / 60).toFixed(1);
     const extraEarnedBdt = totalReturnedThisMonth * avgFeeBdt;
     const planCoverageMultiple =
@@ -77,7 +80,13 @@ export function ManagerDashboard() {
       extraEarnedBdt,
       planCoverageMultiple,
     };
-  }, [filteredFacilityPatients, isDiagnostic, avgFeeBdt, monthlyPlanBdt]);
+  }, [
+    filteredFacilityPatients,
+    isDiagnostic,
+    avgFeeBdt,
+    monthlyPlanBdt,
+    staffCallsSaved,
+  ]);
 
   return (
     <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
@@ -95,6 +104,41 @@ export function ManagerDashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Compact Flat SMS Credits Strip */}
+          <div
+            className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs ${
+              isLowCredits
+                ? "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
+                : "border-[#E4E4E7] bg-white text-[#52525B]"
+            }`}
+          >
+            <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
+              <MessageSquare
+                className={`h-3.5 w-3.5 ${
+                  isLowCredits ? "text-[#B45309]" : "text-[#0F766E]"
+                }`}
+                aria-hidden="true"
+              />
+              <span>
+                SMS Credits:{" "}
+                <span
+                  className={`font-semibold ${
+                    isLowCredits ? "text-[#B45309]" : "text-[#09090B]"
+                  }`}
+                >
+                  {smsCredits.toLocaleString()}
+                </span>
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsBuySmsOpen(true)}
+              className="rounded bg-[#0F766E] px-2 py-0.5 text-[11px] font-medium text-white hover:bg-[#115E59] transition-colors cursor-pointer"
+            >
+              Buy SMS
+            </button>
+          </div>
+
           <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-[#52525B] tabular-nums">
             {isDiagnostic ? "Avg. Test Fee:" : "Avg. Visit Fee:"}{" "}
             <span className="ml-1 font-semibold text-[#09090B]">
@@ -249,6 +293,11 @@ export function ManagerDashboard() {
       <section aria-label="Recent Recovered Visits Ledger">
         <RecoveredVisitsTable />
       </section>
+
+      <BuySmsModal
+        isOpen={isBuySmsOpen}
+        onClose={() => setIsBuySmsOpen(false)}
+      />
     </main>
   );
 }

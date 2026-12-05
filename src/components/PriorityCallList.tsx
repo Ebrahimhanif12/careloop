@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, X } from "lucide-react";
+import { Search, Send, X } from "lucide-react";
+import { BulkSmsModal } from "@/components/BulkSmsModal";
 import { useCareLoop } from "@/context/CareLoopContext";
 import type { PatientRecord, RiskBand } from "@/types/patient";
 
@@ -99,6 +100,7 @@ export function PriorityCallList() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<QueueFilter>("all");
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
 
   const tabCounts = useMemo(() => {
     let needsCall = 0;
@@ -191,27 +193,41 @@ export function PriorityCallList() {
     searchQuery.trim().length > 0 || activeFilter !== "all";
 
   return (
-    <section
-      aria-label="Daily Priority Call List"
-      className="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden"
-    >
-      {/* Header + Search + Inline Filter Tabs */}
-      <div className="border-b border-[#E4E4E7] px-4 pt-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-[#09090B]">
-              Daily Priority Call List
-            </h2>
-            <p className="mt-0.5 text-xs text-[#52525B]">
-              {facilityMode === "diagnostic"
-                ? "Ranked by recurring lab-test dropout risk."
-                : "Ranked by chronic-care dropout risk."}
-            </p>
+    <>
+      <section
+        aria-label="Daily Priority Call List"
+        className="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden"
+      >
+        {/* Header + Search + Inline Filter Tabs */}
+        <div className="border-b border-[#E4E4E7] px-4 pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-[#09090B]">
+                Daily Priority Call List
+              </h2>
+              <p className="mt-0.5 text-xs text-[#52525B]">
+                {facilityMode === "diagnostic"
+                  ? "Ranked by recurring lab-test dropout risk."
+                  : "Ranked by chronic-care dropout risk."}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="rounded border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 text-[11px] font-medium text-[#52525B] tabular-nums">
+                {visiblePatients.length} shown
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsBulkModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#09090B] hover:border-[#0F766E] hover:bg-[#FAFAFA] transition-colors cursor-pointer"
+              >
+                <Send
+                  className="h-3 w-3 text-[#0F766E]"
+                  aria-hidden="true"
+                />
+                <span>Bulk SMS</span>
+              </button>
+            </div>
           </div>
-          <span className="shrink-0 text-xs text-[#52525B] tabular-nums">
-            {visiblePatients.length} shown
-          </span>
-        </div>
 
         {/* Instant Search Input */}
         <div className="relative mt-3">
@@ -351,6 +367,12 @@ export function PriorityCallList() {
           })}
         </ul>
       )}
-    </section>
+      </section>
+
+      <BulkSmsModal
+        isOpen={isBulkModalOpen}
+        onClose={() => setIsBulkModalOpen(false)}
+      />
+    </>
   );
 }
