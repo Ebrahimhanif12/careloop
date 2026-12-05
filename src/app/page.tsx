@@ -1,13 +1,43 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { AddPatientDrawer } from "@/components/AddPatientDrawer";
+import { ArchitectureSafetyModal } from "@/components/ArchitectureSafetyModal";
+import { LoginScreen } from "@/components/LoginScreen";
+import { ManagerDashboard } from "@/components/ManagerDashboard";
+import { StaffWorkspace } from "@/components/StaffWorkspace";
+import { ToastBanner } from "@/components/ToastBanner";
+import { TopNavbar } from "@/components/TopNavbar";
+import { CareLoopProvider, useCareLoop } from "@/context/CareLoopContext";
+
+function CareLoopAppShell() {
+  const { isAuthenticated, activeView } = useCareLoop();
+
+  if (!isAuthenticated) {
+    return (
+      <>
+        <LoginScreen />
+        <ToastBanner />
+      </>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-       <div className="flex flex-col items-center justify-center gap-4 sm:items-start">
-        <h1>Welcome to Careloop</h1>
-       </div>
-      </main>
+    <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-[#09090B]">
+      <TopNavbar />
+      <div className="flex-1">
+        {activeView === "staff" ? <StaffWorkspace /> : <ManagerDashboard />}
+      </div>
+      <AddPatientDrawer />
+      <ArchitectureSafetyModal />
+      <ToastBanner />
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <CareLoopProvider>
+      <CareLoopAppShell />
+    </CareLoopProvider>
   );
 }
