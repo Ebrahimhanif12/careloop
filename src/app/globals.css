@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #fafafa;
+  --surface: #ffffff;
+  --border-subtle: #e4e4e7;
+  --ink-primary: #09090b;
+  --ink-muted: #52525b;
+  --brand-teal: #0f766e;
+
+  --risk-high-text: #b91c1c;
+  --risk-high-bg: #fef2f2;
+  --risk-high-border: #fecaca;
+
+  --risk-medium-text: #b45309;
+  --risk-medium-bg: #fffbeb;
+  --risk-medium-border: #fde68a;
+
+  --risk-low-text: #15803d;
+  --risk-low-bg: #f0fdf4;
+  --risk-low-border: #bbf7d0;
+}
+
+@theme inline {
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink-primary);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-border-subtle: var(--border-subtle);
+  --color-ink: var(--ink-primary);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand-teal);
+
+  --color-risk-high-text: var(--risk-high-text);
+  --color-risk-high-bg: var(--risk-high-bg);
+  --color-risk-high-border: var(--risk-high-border);
+
+  --color-risk-medium-text: var(--risk-medium-text);
+  --color-risk-medium-bg: var(--risk-medium-bg);
+  --color-risk-medium-border: var(--risk-medium-border);
+
+  --color-risk-low-text: var(--risk-low-text);
+  --color-risk-low-bg: var(--risk-low-bg);
+  --color-risk-low-border: var(--risk-low-border);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-bangla: var(--font-bangla), "Noto Sans Bengali", sans-serif;
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+}
+
+.font-bangla {
+  font-family: var(--font-bangla), "Noto Sans Bengali", sans-serif;
+}
